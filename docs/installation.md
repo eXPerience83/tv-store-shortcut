@@ -4,7 +4,7 @@ Use the APK from the project's [GitHub Releases](https://github.com/eXPerience83
 
 ## Verify the download
 
-From the download directory, use Android SDK Build Tools and GitHub CLI. Replace COMMIT with the full source SHA shown in the release and check that it matches the tag and build-info.json.
+From the download directory, use Android SDK Build Tools 37.0.0 and GitHub CLI. Replace COMMIT with the full source SHA shown in the release and check that it matches the tag and build-info.json.
 
 ```sh
 sha256sum -c SHA256SUMS
@@ -14,7 +14,7 @@ gh attestation verify tv-store-shortcut.apk --repo eXPerience83/tv-store-shortcu
   --source-ref refs/heads/main --source-digest COMMIT --deny-self-hosted-runners
 ```
 
-Compare the single signer's SHA-256 certificate digest with release/certificate.sha256 at the reviewed commit. Stop if any check fails.
+Confirm one signer and compare the V3.0 signer’s SHA-256 certificate digest with release/certificate.sha256 at the reviewed commit. Stop if any check fails.
 
 ## Install on the TV
 
