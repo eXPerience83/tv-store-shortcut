@@ -1,6 +1,6 @@
 # Install and test the experimental APK
 
-Use the APK from the project's [GitHub Releases](https://github.com/eXPerience83/tv-store-shortcut/releases) page when available. Choose the APK and the accompanying checksum and build information from the same pre-release. The first target for physical validation is the TCL 65C645.
+Download the signed APK and accompanying verification files from the same [GitHub pre-release](https://github.com/eXPerience83/tv-store-shortcut/releases/tag/v0.1.0). See the [security evidence](release-evidence.md) for v0.1.0. Installation, launcher visibility and store opening were confirmed on the TCL 65C645; further device results are welcome.
 
 ## Verify the download
 
@@ -24,7 +24,7 @@ Transfer the verified APK to the TV, for example on a USB drive. Open it with a 
 
 1. Record the TV model, Android version, launcher version and locale. Check the tile in the full apps list and its label, banner and icon.
 2. Select the tile with the D-pad and press OK. Confirm that the installed Google Play Store opens directly. Press Back and verify that the shortcut does not reappear. Check for flashes and unexpected recent tasks.
-3. Repeat with English, Spanish and Valencian or Catalan settings when offered. Check the adaptive mask and text at normal viewing distance.
+3. Repeat with English, Spanish and Catalan settings when offered. Check the adaptive mask and text at normal viewing distance.
 4. On a disposable test device, check the missing or disabled store path. Expect a short localized message and a return to the launcher. Keep the primary TV's store enabled.
 5. For a subsequent signed build, install over the earlier version and repeat the launch check. Record the versions and matching certificate fingerprints.
 
