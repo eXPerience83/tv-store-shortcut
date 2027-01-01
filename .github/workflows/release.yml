@@ -1,0 +1,236 @@
+name: Experimental release
+
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: Exact reviewed main commit (40 hex characters)
+        required: true
+        type: string
+      publish:
+        description: Owner authorizes signing and publishing the experimental release
+        type: boolean
+        default: false
+
+permissions: {}
+concurrency:
+  group: experimental-release
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build:
+    name: Verify reviewed main and build unsigned APK
+    if: github.ref == 'refs/heads/main' && github.actor == 'eXPerience83' && github.triggering_actor == 'eXPerience83'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      checks: read # Verify the reviewed commit checks
+    outputs:
+      digest: ${{ steps.identity.outputs.digest }}
+      certificate: ${{ steps.identity.outputs.certificate }}
+    steps:
+      - name: Require exact current main and successful checks
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APPROVED: ${{ inputs.commit }}
+        run: |
+          test "$APPROVED" = "$GITHUB_SHA"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
+          gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/check-runs?filter=latest" |
+            jq -e '[
+              "android", "tv-emulator", "security", "codeql (java-kotlin)", "codeql (actions)"
+            ] - [.check_runs[] | select(.app.slug == "github-actions" and .conclusion == "success") | .name] == []'
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          persist-credentials: false
+      - uses: gradle/actions/wrapper-validation@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      - name: Build and verify
+        run: |
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$JAVA_HOME/bin:$PATH"
+          ./gradlew --no-daemon :app:checkRuntime :app:assembleRelease :app:lintRelease
+          python3 tools/check-apk.py app/build/outputs/apk/release/app-release-unsigned.apk
+      - name: Compare independent clean builds
+        run: |
+          apk=app/build/outputs/apk/release/app-release-unsigned.apk
+          cp "$apk" "$RUNNER_TEMP/unsigned.apk"
+          ./gradlew --no-daemon clean :app:assembleRelease
+          cmp "$apk" "$RUNNER_TEMP/unsigned.apk"
+      - name: Pin unsigned APK and public signer identity
+        id: identity
+        env:
+          PUBLISH: ${{ inputs.publish }}
+        run: |
+          apk=app/build/outputs/apk/release/app-release-unsigned.apk
+          digest=$(sha256sum "$apk" | cut -d' ' -f1)
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+          if [[ "$PUBLISH" == true ]]; then
+            cert=$(cat release/certificate.sha256)
+            [[ "$cert" =~ ^[0-9a-f]{64}$ ]]
+            echo "certificate=$cert" >> "$GITHUB_OUTPUT"
+          fi
+          echo "Commit $GITHUB_SHA · unsigned APK $digest" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: unsigned
+          path: |
+            app/build/outputs/apk/release/app-release-unsigned.apk
+          retention-days: 1
+          if-no-files-found: error
+
+  sign:
+    name: Sign after owner approval
+    if: inputs.publish
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: release-signing
+    permissions:
+      contents: read
+    outputs:
+      digest: ${{ steps.sign.outputs.digest }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: unsigned
+          digest-mismatch: error
+      - name: Verify unsigned APK and current main
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DIGEST: ${{ needs.build.outputs.digest }}
+        run: |
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
+          echo "$DIGEST  app-release-unsigned.apk" | sha256sum -c
+      - name: Sign with the app-specific PKCS12 key
+        id: sign
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          CERT: ${{ needs.build.outputs.certificate }}
+        run: |
+          umask 077
+          key=$(mktemp "$RUNNER_TEMP/key.XXXXXX")
+          trap 'rm -f "$key"' EXIT
+          printf '%s' "$KEYSTORE" | base64 -d > "$key"
+          unset KEYSTORE
+          signer="$ANDROID_HOME/build-tools/36.0.0/apksigner"
+          "$signer" sign --ks "$key" --ks-type PKCS12 --ks-key-alias tv-store-shortcut \
+            --ks-pass env:PASSWORD --key-pass env:PASSWORD --v4-signing-enabled false \
+            --out tv-store-shortcut.apk app-release-unsigned.apk
+          rm -f "$key"
+          unset PASSWORD
+          actual=$("$signer" verify --print-certs tv-store-shortcut.apk |
+            sed -n 's/^Signer #1 certificate SHA-256 digest: //p')
+          test "$actual" = "$CERT"
+          echo "digest=$(sha256sum tv-store-shortcut.apk | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: signed
+          path: tv-store-shortcut.apk
+          retention-days: 1
+          if-no-files-found: error
+
+  verify:
+    name: Validate signed distribution
+    needs: [build, sign]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.verify.outputs.version }}
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: signed
+          path: distribution
+      - name: Verify APK, signing certificate and checksum
+        id: verify
+        env:
+          DIGEST: ${{ needs.sign.outputs.digest }}
+          CERT: ${{ needs.build.outputs.certificate }}
+        run: |
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          cd distribution
+          echo "$DIGEST  tv-store-shortcut.apk" | sha256sum -c
+          "$ANDROID_HOME/build-tools/36.0.0/zipalign" -c 4 tv-store-shortcut.apk
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs tv-store-shortcut.apk > "$RUNNER_TEMP/cert"
+          grep -Fx 'Number of signers: 1' "$RUNNER_TEMP/cert"
+          grep -Fx "Signer #1 certificate SHA-256 digest: $CERT" "$RUNNER_TEMP/cert"
+          python3 ../tools/check-apk.py tv-store-shortcut.apk
+          version=$(apkanalyzer manifest version-name tv-store-shortcut.apk)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          sha256sum tv-store-shortcut.apk > SHA256SUMS
+          jq -n --arg commit "$GITHUB_SHA" --arg digest "$DIGEST" --arg certificate "$CERT" \
+            --arg version "$version" --arg run "$GITHUB_RUN_ID" \
+            '{commit: $commit, sha256: $digest, certificateSha256: $certificate, version: $version, run: $run}' > build-info.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: distribution
+          path: distribution/*
+          retention-days: 1
+          if-no-files-found: error
+
+  attest:
+    name: Attest the verified APK digest
+    needs: [verify, sign]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      id-token: write # Obtain GitHub OIDC identity
+      attestations: write # Store provenance against the exact APK
+      contents: read
+    steps:
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-name: tv-store-shortcut.apk
+          subject-digest: sha256:${{ needs.sign.outputs.digest }}
+
+  publish:
+    name: Publish verified experimental pre-release
+    needs: [verify, sign, attest]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write # Create the tag and release on the reviewed commit
+      attestations: read # Verify the stored provenance
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: distribution
+      - name: Check provenance and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          DIGEST: ${{ needs.sign.outputs.digest }}
+          VERSION: ${{ needs.verify.outputs.version }}
+        run: |
+          tag="v$VERSION"
+          echo "$DIGEST  tv-store-shortcut.apk" | sha256sum -c
+          sha256sum -c SHA256SUMS
+          gh attestation verify tv-store-shortcut.apk --repo "$GH_REPO" \
+            --signer-workflow "$GH_REPO/.github/workflows/release.yml" \
+            --source-ref refs/heads/main --source-digest "$GITHUB_SHA" --deny-self-hosted-runners
+          test "$(gh api "repos/$GH_REPO/commits/main" --jq .sha)" = "$GITHUB_SHA"
+          gh api "repos/$GH_REPO/git/refs" -f ref="refs/tags/$tag" -f sha="$GITHUB_SHA" --jq .ref
+          gh release create "$tag" --verify-tag --draft --prerelease --title "$tag (experimental)" \
+            --notes "Experimental Android TV build from $GITHUB_SHA. See the installation guide before testing. Physical validation is pending." \
+            tv-store-shortcut.apk SHA256SUMS build-info.json runtime.cdx.json
+          gh release download "$tag" --dir "$RUNNER_TEMP/assets"
+          for file in tv-store-shortcut.apk SHA256SUMS build-info.json runtime.cdx.json; do
+            cmp "$file" "$RUNNER_TEMP/assets/$file"
+          done
+          test "$(gh api "repos/$GH_REPO/commits/main" --jq .sha)" = "$GITHUB_SHA"
+          gh release edit "$tag" --draft=false --prerelease
+          gh release view "$tag" --json isDraft,isPrerelease --jq 'if .isDraft or (.isPrerelease | not) then error("Unexpected release state") else . end'
+          gh release download "$tag" --pattern tv-store-shortcut.apk --dir "$RUNNER_TEMP/published"
+          cmp tv-store-shortcut.apk "$RUNNER_TEMP/published/tv-store-shortcut.apk"
