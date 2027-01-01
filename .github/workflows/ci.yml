@@ -20,23 +20,29 @@ defaults:
 jobs:
   android:
     name: android
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '27.0.1+1.4'
       - name: Check formatting and artwork
         run: |
           python3 tools/check-artwork.py
-          curl -fsSL https://github.com/google/google-java-format/releases/download/v1.29.0/google-java-format-1.29.0-all-deps.jar -o "$RUNNER_TEMP/format.jar"
-          echo "aeb4e1831d56011e7e06f3393c4e17340c7cca0fd7ba9076ab8dc0624759f7f0  $RUNNER_TEMP/format.jar" | sha256sum -c
-          "$JAVA_HOME_21_X64/bin/java" -jar "$RUNNER_TEMP/format.jar" --dry-run --set-exit-if-changed app/src/main/java/io/github/experience83/tvstoreshortcut/*.java
+          curl -fsSL https://github.com/google/google-java-format/releases/download/v2.0.0/google-java-format-2.0.0-all-deps.jar -o "$RUNNER_TEMP/format.jar"
+          echo "c78feb48c549fa7114b7ea11db3b456808f7b371ffe84e6643a44dd2f9588639  $RUNNER_TEMP/format.jar" | sha256sum -c
+          java -jar "$RUNNER_TEMP/format.jar" --dry-run --set-exit-if-changed app/src/main/java/io/github/experience83/tvstoreshortcut/*.java
       - uses: gradle/actions/wrapper-validation@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
       - name: Build and verify
         run: |
-          export JAVA_HOME="$JAVA_HOME_17_X64"
-          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$JAVA_HOME/bin:$PATH"
+          curl -fsSL https://dl.google.com/android/repository/commandlinetools-linux-17093898_latest.zip -o "$RUNNER_TEMP/cli.zip"
+          echo "c71a5ad028f8cd0ed744b0876beb0007f93d082a7ba3e215685bb2b6420da9d3  $RUNNER_TEMP/cli.zip" | sha256sum -c
+          unzip -q "$RUNNER_TEMP/cli.zip" -d "$RUNNER_TEMP"
+          export PATH="$RUNNER_TEMP/cmdline-tools/bin:$PATH"
           ./gradlew --no-daemon :app:checkRuntime :app:assembleRelease
           ./gradlew --no-daemon :app:lintRelease
           python3 tools/check-apk.py app/build/outputs/apk/release/app-release-unsigned.apk
@@ -69,10 +75,10 @@ jobs:
   tv-emulator:
     name: tv-emulator
     needs: android
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2

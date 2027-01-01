@@ -28,7 +28,7 @@ require(not analyze("manifest", "permissions").strip(), "Unexpected permissions"
 require(not any("permission" in child.tag for child in manifest), "Permission declaration")
 sdk = manifest.find("uses-sdk")
 require(sdk.get(android + "minSdkVersion") == "21", "Wrong SDK floor")
-require(sdk.get(android + "targetSdkVersion") == "36", "Wrong target SDK")
+require(sdk.get(android + "targetSdkVersion") == "37", "Wrong target SDK")
 features = {node.get(android + "name"): node.get(android + "required")
             for node in manifest.findall("uses-feature")}
 require(features == {"android.software.leanback": "true",

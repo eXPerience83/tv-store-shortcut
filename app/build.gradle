@@ -7,13 +7,15 @@ configurations.named('androidLintTool') {
 
 android {
     namespace 'io.github.experience83.tvstoreshortcut'
-    compileSdk 36
-    buildToolsVersion '36.0.0'
+    compileSdk {
+        version = release(37) { minorApiLevel = 2 }
+    }
+    buildToolsVersion '37.0.0'
 
     defaultConfig {
         applicationId 'io.github.experience83.tvstoreshortcut'
         minSdk 21
-        targetSdk 36
+        targetSdk 37
         versionCode 1
         versionName '0.1.0'
     }

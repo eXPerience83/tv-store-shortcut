@@ -12,5 +12,19 @@
   "automerge": false,
   "minimumReleaseAge": "3 days",
   "minimumReleaseAgeBehaviour": "timestamp-required",
-  "internalChecksFilter": "strict"
+  "internalChecksFilter": "strict",
+  "packageRules": [
+    {
+      "matchManagers": ["gradle", "gradle-wrapper"],
+      "matchPackageNames": ["gradle", "com.android.tools.build:gradle", "org.jetbrains.kotlin:kotlin-gradle-plugin"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "Android build toolchain"
+    },
+    {
+      "matchManagers": ["gradle"],
+      "matchPackageNames": ["org.bouncycastle:bcprov-jdk18on", "org.bouncycastle:bcpkix-jdk18on", "org.bouncycastle:bcutil-jdk18on"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "Bouncy Castle build tools"
+    }
+  ]
 }

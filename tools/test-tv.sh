@@ -15,7 +15,7 @@ adb shell am start -a android.intent.action.MAIN \
 events="$RUNNER_TEMP/lifecycle.txt"
 for _ in {1..15}; do
   adb logcat -b events -d -s wm_on_create_called wm_on_destroy_called >"$events"
-  if grep -F 'wm_on_destroy_called' "$events" | grep -Fq "$activity"; then
+  if grep -F 'wm_on_destroy_called' "$events" | grep -F "$activity" >/dev/null; then
     break
   fi
   sleep 1
