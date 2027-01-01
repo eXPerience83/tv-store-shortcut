@@ -35,8 +35,8 @@ The publication coordinator reported successful post-release byte comparison, AP
 
 | Device | Version | Date | Confirmed |
 | --- | --- | --- | --- |
-| TCL 65C645 (Google TV) | v0.1.0 | 2027-01-01 | Owner confirmed successful installation, visible launcher tile/name/icon and opening Google Play Store. |
+| TCL 65C645 (Google TV), firmware `V8-R51MT05-LF1V652` | v0.1.0 | 2027-01-01 | Owner confirmed successful installation, visible launcher tile/name/icon and opening Google Play Store. |
 
-Android and firmware versions, full Back/Home and restart behavior, offline behavior, missing-store handling on physical hardware and upgrade testing are not separately evidenced in this record. Other TV models remain unverified. Report device results in [issue #3](https://github.com/eXPerience83/tv-store-shortcut/issues/3) without personal data.
+Android OS version, full Back/Home and restart behavior, offline behavior, missing-store handling on physical hardware and upgrade testing are not separately evidenced in this record. Other TV models remain unverified. Report device results in [community compatibility tracker #12](https://github.com/eXPerience83/tv-store-shortcut/issues/12) without personal data.
 
 For each future public APK, record its SHA-256, signing identity, provenance link and a dated external malware scan when available. Review any detections rather than automatically treating them as false positives. Do not upload unpublished builds, credentials or private artifacts to public scanning services.
