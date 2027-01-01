@@ -22,15 +22,69 @@ jobs:
     name: android
     runs-on: ubuntu-26.04
     timeout-minutes: 25
+    outputs:
+      docs_only: ${{ steps.scope.outputs.docs_only }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
+      - name: Classify and validate change scope
+        id: scope
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          python3 - <<'PY'
+          import os
+          import re
+          import subprocess
+
+          def git(*args):
+              return subprocess.check_output(["git", *args])
+
+          docs_only = False
+          base = os.environ.get("BASE_SHA", "")
+          if os.environ["GITHUB_EVENT_NAME"] == "pull_request" and re.fullmatch(r"[0-9a-f]{40}", base):
+              # Checkout uses the PR merge commit. If its base is ambiguous, build in full.
+              if git("rev-parse", "HEAD^1").decode().strip() == base:
+                  changes = git("diff", "--raw", "--no-renames", "-z", base, "HEAD")
+                  records = changes.split(b"\0")
+                  if changes and records[-1] == b"" and len(records) % 2 == 1:
+                      docs_only = True
+                      for header, path in zip(records[:-1:2], records[1:-1:2], strict=True):
+                          fields = header.split()
+                          if (
+                              len(fields) != 5
+                              or fields[0] not in (b":100644", b":000000")
+                              or fields[1] != b"100644"
+                              or fields[4] not in (b"A", b"M")
+                              or not (path == b"README.md" or re.fullmatch(rb"docs/[A-Za-z0-9][A-Za-z0-9._-]*\.md", path))
+                          ):
+                              docs_only = False
+                              break
+                      if docs_only:
+                          git("diff", "--check", base, "HEAD")
+                          for path in records[1:-1:2]:
+                              data = git("show", "HEAD:" + path.decode("ascii"))
+                              if b"\0" in data:
+                                  docs_only = False
+                                  break
+                              data.decode("utf-8")
+
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              print("docs_only=" + str(docs_only).lower(), file=output)
+          summary = "Documentation-only PR: Markdown diff validated; Android build and emulator not run." if docs_only else "Full Android validation required."
+          print(summary)
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as output:
+              print(summary, file=output)
+          PY
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        if: steps.scope.outputs.docs_only != 'true'
         with:
           distribution: temurin
           java-version: '27.0.1+1.4'
       - name: Check formatting and artwork
+        if: steps.scope.outputs.docs_only != 'true'
         run: |
           python3 tools/check-artwork.py
           # renovate: depName=google/google-java-format
@@ -40,19 +94,23 @@ jobs:
           echo "$sha256  $RUNNER_TEMP/format.jar" | sha256sum -c
           java -jar "$RUNNER_TEMP/format.jar" --dry-run --set-exit-if-changed app/src/main/java/io/github/experience83/tvstoreshortcut/*.java
       - uses: gradle/actions/wrapper-validation@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        if: steps.scope.outputs.docs_only != 'true'
       - name: Prepare the verified APK analyzer
+        if: steps.scope.outputs.docs_only != 'true'
         run: bash tools/prepare-sdk.sh
       - name: Build and verify
+        if: steps.scope.outputs.docs_only != 'true'
         run: |
           ./gradlew --no-daemon :app:checkRuntime :app:assembleRelease
           ./gradlew --no-daemon :app:lintRelease
           python3 tools/check-apk.py app/build/outputs/apk/release/app-release-unsigned.apk
       - name: Show Android Lint findings
-        if: always()
+        if: always() && steps.scope.outputs.docs_only != 'true'
         run: |
           report=app/build/reports/lint-results-release.txt
           if [[ -f "$report" ]]; then cat "$report"; fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.scope.outputs.docs_only != 'true'
         with:
           name: unsigned-evidence
           path: |
@@ -61,12 +119,14 @@ jobs:
           retention-days: 7
           if-no-files-found: error
       - name: Repeat clean unsigned build
+        if: steps.scope.outputs.docs_only != 'true'
         run: |
           apk=app/build/outputs/apk/release/app-release-unsigned.apk
           cp "$apk" "$RUNNER_TEMP/first.apk"
           ./gradlew --no-daemon clean :app:assembleRelease :app:assembleDebug
           cmp "$apk" "$RUNNER_TEMP/first.apk"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.scope.outputs.docs_only != 'true'
         with:
           name: debug-tv
           path: app/build/outputs/apk/debug/app-debug.apk
@@ -79,19 +139,26 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 25
     steps:
+      - name: Record documentation-only coverage
+        if: needs.android.outputs.docs_only == 'true'
+        run: echo 'Documentation-only PR; emulator not run. Full CI runs on main.' >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: needs.android.outputs.docs_only != 'true'
         with:
           persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: needs.android.outputs.docs_only != 'true'
         with:
           name: debug-tv
           path: app/build/outputs/apk/debug
       - name: Allow KVM for the hosted emulator
+        if: needs.android.outputs.docs_only != 'true'
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666"' | sudo tee /etc/udev/rules.d/99-kvm.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        if: needs.android.outputs.docs_only != 'true'
         with:
           api-level: 36
           target: android-tv
