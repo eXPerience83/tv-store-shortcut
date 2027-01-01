@@ -37,8 +37,14 @@ jobs:
         run: |
           export JAVA_HOME="$JAVA_HOME_17_X64"
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$JAVA_HOME/bin:$PATH"
-          ./gradlew --no-daemon :app:checkRuntime :app:assembleRelease :app:lintRelease
+          ./gradlew --no-daemon :app:checkRuntime :app:assembleRelease
+          ./gradlew --no-daemon :app:lintRelease
           python3 tools/check-apk.py app/build/outputs/apk/release/app-release-unsigned.apk
+      - name: Show Android Lint findings
+        if: always()
+        run: |
+          report=app/build/reports/lint-results-release.txt
+          if [[ -f "$report" ]]; then cat "$report"; fi
       - name: Repeat clean unsigned build
         run: |
           apk=app/build/outputs/apk/release/app-release-unsigned.apk
@@ -54,7 +60,9 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: unsigned-evidence
-          path: app/build/outputs/apk/release/runtime.cdx.json
+          path: |
+            app/build/outputs/apk/release/runtime.cdx.json
+            app/build/reports/lint-results-release.txt
           retention-days: 7
           if-no-files-found: error
 
