@@ -1,6 +1,6 @@
 # Development
 
-Use JDK 17, Android SDK Platform 36 and Build Tools 36.0.0. Use the Gradle wrapper with its pinned distribution checksum. The Java-only project has no application dependencies. Google Java Format 1.29.0 runs with JDK 21 separately.
+Use Temurin 27.0.1+1.4, Android SDK Platform 37.2 and Build Tools 37.0.0. Use the Gradle wrapper with its pinned distribution checksum. The Java-only project has no application dependencies. Compile Java 17 source and bytecode. Google Java Format 2.0.0 runs with the build JDK.
 
 ```sh
 python3 tools/check-artwork.py
@@ -8,7 +8,7 @@ python3 tools/check-artwork.py
 python3 tools/check-apk.py app/build/outputs/apk/release/app-release-unsigned.apk
 ```
 
-Put the Android SDK command-line tools on PATH for apkanalyzer. The debug build uses the .debug application ID and a development key. The unsigned release build is for verification only.
+Put the Android SDK command-line tools 24.0 on PATH for apkanalyzer. The debug build uses the .debug application ID and a development key. The unsigned release build is for verification only.
 
 ## Build inputs and licenses
 
