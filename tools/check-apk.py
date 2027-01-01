@@ -61,7 +61,17 @@ with ZipFile(apk) as archive:
                 or re.fullmatch(r"res/(?:[^/]+/)?[^/]+\.(?:png|xml)", entry)
                 or re.fullmatch(r"META-INF/(?:MANIFEST\.MF|[A-Z0-9_-]+\.(?:SF|RSA)|com/android/build/gradle/app-metadata\.properties)", entry),
                 f"Unexpected APK file: {entry}")
-    require(sum(name.endswith(".png") for name in entries) == 20, "Wrong artwork count")
+    require(sum(name.endswith(".png") for name in entries) == 10, "Wrong artwork count")
+
+# Check the compiled table, including the English fallback and the universal label.
+configs = set(analyze("resources", "configs", "--type", "string").splitlines())
+expected = set("default ar ca de es eu fr gl hi in it ja ko nl pl pt ru tr zh zh-rHK zh-rTW".split())
+require(configs == expected, f"Unexpected string configurations: {configs ^ expected}")
+for name, text in (("app_name", "TV Store Shortcut"),
+                   ("store_unavailable", "Google Play Store is unavailable.")):
+    value = analyze("resources", "value", "--config", "default", "--type", "string", "--name", name)
+    require(value.strip() == text, f"Wrong default for {name}")
+print(f"Verified {len(configs)} string configurations and English fallback. APK bytes: {apk.stat().st_size}")
 
 dex = analyze("dex", "packages", "--defined-only")
 print(dex)
