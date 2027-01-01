@@ -2,7 +2,13 @@
 
 An independent, MIT-licensed shortcut to Google Play Store on Android TV and Google TV. Select the tile with the remote to open the store already installed on the TV. The project is unaffiliated with Google and device manufacturers.
 
-**Development status** — The first experimental APK is in preparation. See the [installation and device test guide](docs/installation.md). The TCL 65C645 is the first planned physical test device. Device compatibility is pending validation.
+## Download
+
+[**Download the signed APK (v0.1.0)**](https://github.com/eXPerience83/tv-store-shortcut/releases/download/v0.1.0/tv-store-shortcut.apk) · [Release and verification files](https://github.com/eXPerience83/tv-store-shortcut/releases/tag/v0.1.0)
+
+**Status:** experimental pre-release. The owner confirmed installation, launcher visibility and direct opening of Google Play Store on a physical TCL 65C645 on 2027-01-01. Other models and firmware versions are not yet confirmed. See the [installation and device test guide](docs/installation.md) and [report your device results](https://github.com/eXPerience83/tv-store-shortcut/issues/3).
+
+[Security evidence for v0.1.0](docs/release-evidence.md) · [VirusTotal report (0/67 detections observed on 2027-01-01)](https://www.virustotal.com/gui/file/64d6ec23e80dde4fda326253c9f3fc639c1ed573ec77915c896a0b802b275c99/detection).
 
 The app uses the Android framework, requests zero permissions and has no ads, trackers, services or network access. The store runs under its own identity. See the [development guide](docs/development.md), [privacy policy](PRIVACY.md), [contribution guide](CONTRIBUTING.md) and [security policy](SECURITY.md).
 
