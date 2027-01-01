@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">TV Store Shortcut</string>
+    <string name="store_unavailable">Google Play Store is unavailable.</string>
+</resources>

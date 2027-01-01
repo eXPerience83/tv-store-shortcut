@@ -1,0 +1,21 @@
+buildscript {
+    repositories {
+        google()
+        mavenCentral()
+    }
+    configurations.classpath {
+        resolutionStrategy.activateDependencyLocking()
+    }
+    dependencies {
+        // Security floors for AGP's build tools only. Drop each when upstream catches up.
+        constraints {
+            classpath 'com.google.guava:guava:33.7.2-jre'
+            classpath 'org.apache.commons:commons-lang3:3.18.0'
+            classpath 'org.bitbucket.b_c:jose4j:0.9.6'
+            classpath 'org.bouncycastle:bcpkix-jdk18on:1.85'
+            classpath 'org.jdom:jdom2:2.0.6.1'
+            classpath 'org.jetbrains.kotlin:kotlin-gradle-plugin:2.4.20'
+        }
+        classpath 'com.android.tools.build:gradle:9.2.0'
+    }
+}
