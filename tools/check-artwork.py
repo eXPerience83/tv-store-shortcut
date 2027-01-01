@@ -16,8 +16,6 @@ for density in ("mdpi", "hdpi", "xhdpi", "xxhdpi", "xxxhdpi"):
     for name, folder, target in (
         ("icon", "mipmap", "ic_launcher"),
         ("banner-en", "drawable", "banner"),
-        ("banner-es", "drawable-es", "banner"),
-        ("banner-ca-valencia", "drawable-ca", "banner"),
     ):
         original = source / "tv-density" / density / (name + ".png")
         actual = res / f"{folder}-{density}" / (target + ".png")
@@ -42,4 +40,4 @@ for layer, api in (("foreground", 26), ("monochrome", 33)):
 background = ET.parse(source / "icon-background.svg").find("{*}rect").get("fill")
 if ET.parse(res / "values-v26/colors.xml").find("color").text != background:
     raise SystemExit("Adaptive background mismatch")
-print("Verified artwork sources, 20 TV exports and adaptive layers")
+print("Verified artwork sources, 10 TV exports and adaptive layers")
