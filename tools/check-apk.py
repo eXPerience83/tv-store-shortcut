@@ -55,9 +55,10 @@ with ZipFile(apk) as archive:
     entries = archive.namelist()
     require(len(entries) == len(set(entries)), "Duplicate ZIP entries")
     for entry in entries:
-        require(entry in {"AndroidManifest.xml", "classes.dex", "resources.arsc"}
+        require(entry in {"AndroidManifest.xml", "classes.dex", "resources.arsc",
+                          "META-INF/version-control-info.textproto"}
                 or re.fullmatch(r"res/[^/]+/[^/]+\.(?:png|xml)", entry)
-                or re.fullmatch(r"META-INF/(?:MANIFEST.MF|[A-Z0-9_-]+\.(?:SF|RSA)|com/android/build/gradle/app-metadata.properties)", entry),
+                or re.fullmatch(r"META-INF/(?:MANIFEST\.MF|[A-Z0-9_-]+\.(?:SF|RSA)|com/android/build/gradle/app-metadata\.properties)", entry),
                 f"Unexpected APK file: {entry}")
     require(sum(name.endswith(".png") for name in entries) == 20, "Wrong artwork count")
 
