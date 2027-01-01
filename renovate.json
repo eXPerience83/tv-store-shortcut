@@ -3,7 +3,7 @@
   "extends": ["config:recommended", "helpers:pinGitHubActionDigests"],
   "configMigration": true,
   "dependencyDashboard": {"enabled": true},
-  "enabledManagers": ["gradle", "gradle-wrapper", "github-actions"],
+  "enabledManagers": ["gradle", "gradle-wrapper", "github-actions", "custom.regex"],
   "timezone": "Europe/Madrid",
   "schedule": ["* 0-5 * * 1"],
   "updateNotScheduled": false,
@@ -13,7 +13,31 @@
   "minimumReleaseAge": "3 days",
   "minimumReleaseAgeBehaviour": "timestamp-required",
   "internalChecksFilter": "strict",
+  "customManagers": [
+    {
+      "customType": "regex",
+      "managerFilePatterns": ["/^\\.github/workflows/(ci|security)\\.yml$/"],
+      "matchStrings": [
+        "# renovate: depName=(?<depName>[a-zA-Z0-9_.-]+/[a-zA-Z0-9_.-]+)\\s+version=(?<currentValue>v[0-9]+\\.[0-9]+\\.[0-9]+)\\s+sha256=(?<currentDigest>[a-f0-9]{64})"
+      ],
+      "datasourceTemplate": "github-release-attachments",
+      "versioningTemplate": "semver"
+    }
+  ],
   "packageRules": [
+    {
+      "matchManagers": ["github-actions"],
+      "matchPackageNames": ["ghcr.io/zizmorcore/zizmor"],
+      "overrideDatasource": "github-releases",
+      "overridePackageName": "zizmorcore/zizmor",
+      "extractVersion": "^v(?<version>[0-9]+\\.[0-9]+\\.[0-9]+)$",
+      "versioning": "semver"
+    },
+    {
+      "matchManagers": ["github-actions"],
+      "matchPackageNames": ["zizmorcore/zizmor-action", "zizmorcore/zizmor"],
+      "groupName": "Zizmor action and scanner"
+    },
     {
       "matchManagers": ["gradle", "gradle-wrapper"],
       "matchPackageNames": ["gradle", "com.android.tools.build:gradle", "org.jetbrains.kotlin:kotlin-gradle-plugin"],
