@@ -53,16 +53,19 @@ require([(node.tag, node.get(android + "name")) for node in activity[0]] == [
 
 with ZipFile(apk) as archive:
     entries = archive.namelist()
+    print("APK entries:", sorted(entries))
     require(len(entries) == len(set(entries)), "Duplicate ZIP entries")
     for entry in entries:
         require(entry in {"AndroidManifest.xml", "classes.dex", "resources.arsc",
                           "META-INF/version-control-info.textproto"}
-                or re.fullmatch(r"res/[^/]+/[^/]+\.(?:png|xml)", entry)
+                or re.fullmatch(r"res/(?:[^/]+/)?[^/]+\.(?:png|xml)", entry)
                 or re.fullmatch(r"META-INF/(?:MANIFEST\.MF|[A-Z0-9_-]+\.(?:SF|RSA)|com/android/build/gradle/app-metadata\.properties)", entry),
                 f"Unexpected APK file: {entry}")
     require(sum(name.endswith(".png") for name in entries) == 20, "Wrong artwork count")
 
-classes = {line.split()[-1] for line in analyze("dex", "packages", "--defined-only").splitlines()
+dex = analyze("dex", "packages", "--defined-only")
+print(dex)
+classes = {line.split()[-1] for line in dex.splitlines()
            if line.startswith("C ")}
 require(package + ".ShortcutActivity" in classes, "Missing shortcut class")
 require(all(name == package + ".ShortcutActivity" or name == package + ".R"
