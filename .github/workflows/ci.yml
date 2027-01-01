@@ -40,15 +40,10 @@ jobs:
           echo "$sha256  $RUNNER_TEMP/format.jar" | sha256sum -c
           java -jar "$RUNNER_TEMP/format.jar" --dry-run --set-exit-if-changed app/src/main/java/io/github/experience83/tvstoreshortcut/*.java
       - uses: gradle/actions/wrapper-validation@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      - name: Prepare the verified APK analyzer
+        run: bash tools/prepare-sdk.sh
       - name: Build and verify
         run: |
-          curl -fsSL https://dl.google.com/android/repository/commandlinetools-linux-17093898_latest.zip -o "$RUNNER_TEMP/cli.zip"
-          echo "c71a5ad028f8cd0ed744b0876beb0007f93d082a7ba3e215685bb2b6420da9d3  $RUNNER_TEMP/cli.zip" | sha256sum -c
-          unzip -q "$RUNNER_TEMP/cli.zip" -d "$RUNNER_TEMP"
-          # apkanalyzer resolves its SDK root from the versioned cmdline-tools directory.
-          cli="$ANDROID_HOME/cmdline-tools/24.0"
-          if [[ ! -d "$cli" ]]; then mv -T "$RUNNER_TEMP/cmdline-tools" "$cli"; fi
-          export PATH="$cli/bin:$PATH"
           ./gradlew --no-daemon :app:checkRuntime :app:assembleRelease
           ./gradlew --no-daemon :app:lintRelease
           python3 tools/check-apk.py app/build/outputs/apk/release/app-release-unsigned.apk
