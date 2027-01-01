@@ -13,6 +13,14 @@
   "minimumReleaseAge": "3 days",
   "minimumReleaseAgeBehaviour": "timestamp-required",
   "internalChecksFilter": "strict",
+  "customDatasources": {
+    "temurin": {
+      "defaultRegistryUrlTemplate": "https://api.adoptium.net/v3/assets/feature_releases/27/ga?architecture=x64&image_type=jdk&os=linux&vendor=eclipse",
+      "transformTemplates": [
+        "{'releases': [ $[version_data.build > 0].{'version': version_data.(major & '.' & minor & '.' & security & '+' & (patch > 0 ? patch & '.' : '') & build), 'releaseTimestamp': timestamp, 'sourceUrl': release_link} ]}"
+      ]
+    }
+  },
   "customManagers": [
     {
       "customType": "regex",
@@ -25,6 +33,13 @@
     }
   ],
   "packageRules": [
+    {
+      "matchManagers": ["github-actions"],
+      "matchPackageNames": ["java-jdk"],
+      "overrideDatasource": "custom.temurin",
+      "allowedVersions": "/^27\\./",
+      "versioning": "regex:^(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)\\+(?<build>\\d+)(?:\\.(?<revision>\\d+))?$"
+    },
     {
       "matchManagers": ["github-actions"],
       "matchPackageNames": ["ghcr.io/zizmorcore/zizmor"],
