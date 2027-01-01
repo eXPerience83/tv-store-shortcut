@@ -24,29 +24,42 @@ defaults:
 jobs:
   security:
     name: security
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
       - name: Check scripts and workflows
         run: |
+          # renovate: depName=koalaman/shellcheck
+          version=v0.12.0
+          sha256=28827970d4166f58329182a0593f506ea54b40e34f18414ff43392baff9dc754
+          curl -fsSL "https://github.com/koalaman/shellcheck/releases/download/$version/shellcheck-$version.linux.x86_64.tar.xz" -o "$RUNNER_TEMP/shellcheck.tar.xz"
+          echo "$sha256  $RUNNER_TEMP/shellcheck.tar.xz" | sha256sum -c
+          tar -xJf "$RUNNER_TEMP/shellcheck.tar.xz" -C "$RUNNER_TEMP" --strip-components=1 "shellcheck-$version/shellcheck"
+          export PATH="$RUNNER_TEMP:$PATH"
           shellcheck tools/*.sh
-          curl -fsSL https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz -o "$RUNNER_TEMP/actionlint.tar.gz"
-          echo "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8  $RUNNER_TEMP/actionlint.tar.gz" | sha256sum -c
+          # renovate: depName=rhysd/actionlint
+          version=v1.7.12
+          sha256=8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+          curl -fsSL "https://github.com/rhysd/actionlint/releases/download/$version/actionlint_${version#v}_linux_amd64.tar.gz" -o "$RUNNER_TEMP/actionlint.tar.gz"
+          echo "$sha256  $RUNNER_TEMP/actionlint.tar.gz" | sha256sum -c
           tar -xzf "$RUNNER_TEMP/actionlint.tar.gz" -C "$RUNNER_TEMP" actionlint
           "$RUNNER_TEMP/actionlint"
       - name: Scan secrets in Git history
         run: |
-          curl -fsSL https://github.com/zricethezav/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz -o "$RUNNER_TEMP/gitleaks.tar.gz"
-          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  $RUNNER_TEMP/gitleaks.tar.gz" | sha256sum -c
+          # renovate: depName=zricethezav/gitleaks
+          version=v8.30.1
+          sha256=551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+          curl -fsSL "https://github.com/zricethezav/gitleaks/releases/download/$version/gitleaks_${version#v}_linux_x64.tar.gz" -o "$RUNNER_TEMP/gitleaks.tar.gz"
+          echo "$sha256  $RUNNER_TEMP/gitleaks.tar.gz" | sha256sum -c
           tar -xzf "$RUNNER_TEMP/gitleaks.tar.gz" -C "$RUNNER_TEMP" gitleaks
           "$RUNNER_TEMP/gitleaks" git --redact --no-banner
       - uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
         with:
-          version: latest
+          version: "1.33.1"
           inputs: .
           collect: workflows
           strict-collection: true
@@ -58,8 +71,11 @@ jobs:
       - name: Audit verified Gradle inputs
         run: |
           python3 tools/build-inventory.py "$RUNNER_TEMP"
-          curl -fsSL https://github.com/google/osv-scanner/releases/download/v2.8.1/osv-scanner_linux_amd64 -o "$RUNNER_TEMP/osv"
-          echo "57f5f728d1d2e5fe74c38e9e900d3ce707316b206360cfc3a798eb997d183b1f  $RUNNER_TEMP/osv" | sha256sum -c
+          # renovate: depName=google/osv-scanner
+          version=v2.8.1
+          sha256=57f5f728d1d2e5fe74c38e9e900d3ce707316b206360cfc3a798eb997d183b1f
+          curl -fsSL "https://github.com/google/osv-scanner/releases/download/$version/osv-scanner_linux_amd64" -o "$RUNNER_TEMP/osv"
+          echo "$sha256  $RUNNER_TEMP/osv" | sha256sum -c
           chmod +x "$RUNNER_TEMP/osv"
           "$RUNNER_TEMP/osv" scan source --lockfile="$RUNNER_TEMP/gradle.lockfile"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

@@ -3,7 +3,7 @@
   "extends": ["config:recommended", "helpers:pinGitHubActionDigests"],
   "configMigration": true,
   "dependencyDashboard": {"enabled": true},
-  "enabledManagers": ["gradle", "gradle-wrapper", "github-actions"],
+  "enabledManagers": ["gradle", "gradle-wrapper", "github-actions", "custom.regex"],
   "timezone": "Europe/Madrid",
   "schedule": ["* 0-5 * * 1"],
   "updateNotScheduled": false,
@@ -12,5 +12,58 @@
   "automerge": false,
   "minimumReleaseAge": "3 days",
   "minimumReleaseAgeBehaviour": "timestamp-required",
-  "internalChecksFilter": "strict"
+  "internalChecksFilter": "strict",
+  "customDatasources": {
+    "temurin": {
+      "defaultRegistryUrlTemplate": "https://api.adoptium.net/v3/assets/feature_releases/27/ga?architecture=x64&image_type=jdk&os=linux&vendor=eclipse",
+      "transformTemplates": [
+        "{'releases': [ $[version_data.build > 0].{'version': version_data.(major & '.' & minor & '.' & security & '+' & (patch > 0 ? patch & '.' : '') & build), 'releaseTimestamp': timestamp, 'sourceUrl': release_link} ]}"
+      ]
+    }
+  },
+  "customManagers": [
+    {
+      "customType": "regex",
+      "managerFilePatterns": ["/^\\.github/workflows/(ci|security)\\.yml$/"],
+      "matchStrings": [
+        "# renovate: depName=(?<depName>[a-zA-Z0-9_.-]+/[a-zA-Z0-9_.-]+)\\s+version=(?<currentValue>v[0-9]+\\.[0-9]+\\.[0-9]+)\\s+sha256=(?<currentDigest>[a-f0-9]{64})"
+      ],
+      "datasourceTemplate": "github-release-attachments",
+      "versioningTemplate": "semver"
+    }
+  ],
+  "packageRules": [
+    {
+      "matchManagers": ["github-actions"],
+      "matchPackageNames": ["java-jdk"],
+      "overrideDatasource": "custom.temurin",
+      "allowedVersions": "/^27\\./",
+      "versioning": "regex:^(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)\\+(?<build>\\d+)(?:\\.(?<revision>\\d+))?$"
+    },
+    {
+      "matchManagers": ["github-actions"],
+      "matchPackageNames": ["ghcr.io/zizmorcore/zizmor"],
+      "overrideDatasource": "github-releases",
+      "overridePackageName": "zizmorcore/zizmor",
+      "extractVersion": "^v(?<version>[0-9]+\\.[0-9]+\\.[0-9]+)$",
+      "versioning": "semver"
+    },
+    {
+      "matchManagers": ["github-actions"],
+      "matchPackageNames": ["zizmorcore/zizmor-action", "zizmorcore/zizmor"],
+      "groupName": "Zizmor action and scanner"
+    },
+    {
+      "matchManagers": ["gradle", "gradle-wrapper"],
+      "matchPackageNames": ["gradle", "com.android.tools.build:gradle", "org.jetbrains.kotlin:kotlin-gradle-plugin"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "Android build toolchain"
+    },
+    {
+      "matchManagers": ["gradle"],
+      "matchPackageNames": ["org.bouncycastle:bcprov-jdk18on", "org.bouncycastle:bcpkix-jdk18on", "org.bouncycastle:bcutil-jdk18on"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "Bouncy Castle build tools"
+    }
+  ]
 }
