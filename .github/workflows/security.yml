@@ -1,0 +1,70 @@
+name: Security
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+  schedule:
+    - cron: "43 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  security:
+    name: security
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check scripts and workflows
+        run: |
+          shellcheck tools/*.sh
+          curl -fsSL https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz -o "$RUNNER_TEMP/actionlint.tar.gz"
+          echo "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8  $RUNNER_TEMP/actionlint.tar.gz" | sha256sum -c
+          tar -xzf "$RUNNER_TEMP/actionlint.tar.gz" -C "$RUNNER_TEMP" actionlint
+          "$RUNNER_TEMP/actionlint"
+      - name: Scan secrets in Git history
+        run: |
+          curl -fsSL https://github.com/zricethezav/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz -o "$RUNNER_TEMP/gitleaks.tar.gz"
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  $RUNNER_TEMP/gitleaks.tar.gz" | sha256sum -c
+          tar -xzf "$RUNNER_TEMP/gitleaks.tar.gz" -C "$RUNNER_TEMP" gitleaks
+          "$RUNNER_TEMP/gitleaks" git --redact --no-banner
+      - uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
+        with:
+          version: latest
+          inputs: .
+          collect: workflows
+          strict-collection: true
+          online-audits: true
+          token: ${{ github.token }}
+          advanced-security: false
+          annotations: true
+          fail-on-no-inputs: true
+      - name: Audit verified Gradle inputs
+        run: |
+          python3 tools/build-inventory.py "$RUNNER_TEMP"
+          curl -fsSL https://github.com/google/osv-scanner/releases/download/v2.8.1/osv-scanner_linux_amd64 -o "$RUNNER_TEMP/osv"
+          echo "57f5f728d1d2e5fe74c38e9e900d3ce707316b206360cfc3a798eb997d183b1f  $RUNNER_TEMP/osv" | sha256sum -c
+          chmod +x "$RUNNER_TEMP/osv"
+          "$RUNNER_TEMP/osv" scan source --lockfile="$RUNNER_TEMP/gradle.lockfile"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: build-inventory
+          path: ${{ runner.temp }}/build.cdx.json
+          retention-days: 7
+          if-no-files-found: error

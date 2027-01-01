@@ -1,0 +1,48 @@
+apply plugin: 'com.android.application'
+
+configurations.named('androidLintTool') {
+    resolutionStrategy.activateDependencyLocking()
+    resolutionStrategy.force(*rootProject.securityFloors)
+}
+
+android {
+    namespace 'io.github.experience83.tvstoreshortcut'
+    compileSdk 36
+    buildToolsVersion '36.0.0'
+
+    defaultConfig {
+        applicationId 'io.github.experience83.tvstoreshortcut'
+        minSdk 21
+        targetSdk 36
+        versionCode 1
+        versionName '0.1.0'
+    }
+
+    buildTypes {
+        debug {
+            applicationIdSuffix '.debug'
+        }
+        release {
+            minifyEnabled false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    lint {
+        abortOnError true
+        checkReleaseBuilds true
+    }
+}
+
+tasks.register('checkRuntime') {
+    doLast {
+        def runtime = configurations.releaseRuntimeClasspath
+        if (!runtime.files.empty || !runtime.incoming.resolutionResult.allDependencies.empty) {
+            throw new GradleException('Unexpected release runtime dependencies')
+        }
+    }
+}

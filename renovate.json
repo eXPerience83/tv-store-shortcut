@@ -1,0 +1,16 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended", "helpers:pinGitHubActionDigests"],
+  "configMigration": true,
+  "dependencyDashboard": {"enabled": true},
+  "enabledManagers": ["gradle", "gradle-wrapper", "github-actions"],
+  "timezone": "Europe/Madrid",
+  "schedule": ["* 0-5 * * 1"],
+  "updateNotScheduled": false,
+  "rebaseWhen": "behind-base-branch",
+  "prConcurrentLimit": 3,
+  "automerge": false,
+  "minimumReleaseAge": "3 days",
+  "minimumReleaseAgeBehaviour": "timestamp-required",
+  "internalChecksFilter": "strict"
+}
