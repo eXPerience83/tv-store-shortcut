@@ -1,5 +1,10 @@
 apply plugin: 'com.android.application'
 
+configurations.named('androidLintTool') {
+    resolutionStrategy.activateDependencyLocking()
+    resolutionStrategy.force(*rootProject.securityFloors)
+}
+
 android {
     namespace 'io.github.experience83.tvstoreshortcut'
     compileSdk 36

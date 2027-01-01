@@ -8,20 +8,20 @@ from xml.etree import ElementTree as ET
 output = Path(sys.argv[1])
 components = []
 lock = []
+verified = set()
 for node in ET.parse("gradle/verification-metadata.xml").findall(".//{*}component"):
-    if node.get("name").endswith("-bom") or node.get("name") == "kotlinx-coroutines-core":
-        continue
+    group, name, version = (node.get(key) for key in ("group", "name", "version"))
+    verified.add(f"{group}:{name}:{version}")
     if not any(item.get("name").endswith(".jar") for item in node):
         continue
-    group, name, version = (node.get(key) for key in ("group", "name", "version"))
     lock.append(f"{group}:{name}:{version}=classpath")
     components.append({"type": "library", "group": group, "name": name, "version": version,
                        "purl": f"pkg:maven/{group}/{name}@{version}"})
 
-required = {line for line in Path("buildscript-gradle.lockfile").read_text().splitlines()
-            if line.endswith("=classpath") and "-bom:" not in line and ":kotlinx-coroutines-core:" not in line}
-if not required or not required.issubset(lock):
-    raise SystemExit("Missing buildscript dependencies in verified JAR inventory")
+required = {line.split("=")[0] for path in ("buildscript-gradle.lockfile", "app/gradle.lockfile")
+            for line in Path(path).read_text().splitlines() if not line.startswith(("#", "empty="))}
+if not required or not required.issubset(verified):
+    raise SystemExit(f"Unverified build dependencies: {sorted(required - verified)}")
 (output / "gradle.lockfile").write_text("\n".join(lock) + "\n")
 bom = {"bomFormat": "CycloneDX", "specVersion": "1.6", "version": 1, "components": components}
 (output / "build.cdx.json").write_text(json.dumps(bom, indent=2) + "\n")
