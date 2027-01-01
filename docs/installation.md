@@ -1,6 +1,6 @@
 # Install and test the experimental APK
 
-Download the signed APK and accompanying verification files from the same [GitHub pre-release](https://github.com/eXPerience83/tv-store-shortcut/releases/tag/v0.1.0). See the [security evidence](release-evidence.md) for v0.1.0. Installation, launcher visibility and store opening were confirmed on the TCL 65C645; further device results are welcome.
+Download the signed APK and accompanying verification files from the same [GitHub pre-release](https://github.com/eXPerience83/tv-store-shortcut/releases/tag/v0.1.0). See the [security evidence](release-evidence.md) for v0.1.0. Installation, launcher visibility and store opening were confirmed on the TCL 65C645 (firmware `V8-R51MT05-LF1V652`); further device results are welcome.
 
 ## Verify the download
 
@@ -28,4 +28,4 @@ Transfer the verified APK to the TV, for example on a USB drive. Open it with a 
 4. On a disposable test device, check the missing or disabled store path. Expect a short localized message and a return to the launcher. Keep the primary TV's store enabled.
 5. For a subsequent signed build, install over the earlier version and repeat the launch check. Record the versions and matching certificate fingerprints.
 
-Report the result in [the device validation issue](https://github.com/eXPerience83/tv-store-shortcut/issues/3). Omit account details, identifiers and personal data.
+Report the result in [the community compatibility tracker](https://github.com/eXPerience83/tv-store-shortcut/issues/12). Omit account details, identifiers and personal data.
